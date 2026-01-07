@@ -1,25 +1,29 @@
 using DocumentSearchApi.Data;
 using DocumentSearchApi.Entities;
+using DocumentSearchApi.Exceptions;
 using DocumentSearchApi.Models.Requests;
 using DocumentSearchApi.Models.Responses;
+using DocumentSearchApi.Options;
 using Microsoft.Data.SqlTypes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DocumentSearchApi.Services;
 
+/// <summary>
+/// Service for document management and hybrid search operations.
+/// </summary>
 public class DocumentService(
     ApplicationDbContext dbContext,
     IEmbeddingService embeddingService,
     ITextExtractionService textExtractionService,
     ILlmService llmService,
+    IOptions<HybridSearchOptions> searchOptions,
     ILogger<DocumentService> logger) : IDocumentService
 {
-    private const int RrfK = 60; // RRF constant, commonly set to 60
-    private const double VectorWeight = 0.7; // Weight for vector search (semantic)
-    private const double FullTextWeight = 0.3; // Weight for full-text search (lexical)
-    private const double VectorSimilarityThreshold = 0.4; // Minimum cosine similarity (1 - distance)
-    private const double MinCombinedScoreThreshold = 0.005; // Minimum RRF score to include
+    private readonly HybridSearchOptions _searchOptions = searchOptions.Value;
 
+    /// <inheritdoc />
     public async Task<DocumentResponse> UploadDocumentAsync(
         DocumentUploadRequest request,
         CancellationToken cancellationToken = default)
@@ -37,7 +41,7 @@ public class DocumentService(
 
         if (string.IsNullOrWhiteSpace(content))
         {
-            throw new InvalidOperationException("Could not extract any text from the uploaded file");
+            throw new TextExtractionException("Could not extract any text from the uploaded file", fileName);
         }
 
         logger.LogInformation("Extracted {CharCount} characters from file", content.Length);
@@ -72,6 +76,7 @@ public class DocumentService(
             document.CreatedAt);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DocumentResponse>> GetAllDocumentsAsync(
         CancellationToken cancellationToken = default)
     {
@@ -88,11 +93,13 @@ public class DocumentService(
             .ToListAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<SearchResponse> SearchAsync(
         SearchRequest request,
         CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Hybrid search for: {Query}", request.Query);
+        logger.LogInformation("Hybrid search initiated with query length {QueryLength}", request.Query.Length);
+        logger.LogDebug("Search query: {Query}", request.Query);
 
         // Generate embedding for vector search
         var queryEmbedding = await embeddingService.GenerateEmbeddingAsync(
@@ -172,7 +179,7 @@ public class DocumentService(
         // Filter by similarity threshold and assign ranks
         return results
             .Select(r => new { r.Id, Similarity = 1.0 - r.Distance })
-            .Where(r => r.Similarity >= VectorSimilarityThreshold)
+            .Where(r => r.Similarity >= _searchOptions.VectorSimilarityThreshold)
             .Select((r, index) => new RankedResult(r.Id, index + 1, r.Similarity))
             .ToList();
     }
@@ -216,7 +223,7 @@ public class DocumentService(
         // Calculate weighted RRF scores for vector results
         foreach (var result in vectorResults)
         {
-            var rrfScore = VectorWeight * (1.0 / (RrfK + result.Rank));
+            var rrfScore = _searchOptions.VectorWeight * (1.0 / (_searchOptions.RrfK + result.Rank));
             combinedScores[result.DocumentId] = combinedScores.GetValueOrDefault(result.DocumentId) + rrfScore;
             vectorScores[result.DocumentId] = result.Score; // Store actual similarity score
         }
@@ -224,14 +231,14 @@ public class DocumentService(
         // Calculate weighted RRF scores for full-text results
         foreach (var result in fullTextResults)
         {
-            var rrfScore = FullTextWeight * (1.0 / (RrfK + result.Rank));
+            var rrfScore = _searchOptions.FullTextWeight * (1.0 / (_searchOptions.RrfK + result.Rank));
             combinedScores[result.DocumentId] = combinedScores.GetValueOrDefault(result.DocumentId) + rrfScore;
             fullTextScores[result.DocumentId] = result.Score; // Store normalized FT score
         }
 
         // Sort by combined RRF score, filter by minimum threshold, and take top K
         return combinedScores
-            .Where(kvp => kvp.Value >= MinCombinedScoreThreshold)
+            .Where(kvp => kvp.Value >= _searchOptions.MinCombinedScoreThreshold)
             .OrderByDescending(kvp => kvp.Value)
             .Take(topK)
             .Select(kvp => new FusedResult(
@@ -246,9 +253,18 @@ public class DocumentService(
     private record FusedResult(Guid DocumentId, double CombinedScore, double? VectorScore, double? FullTextScore);
 }
 
-// DTO for full-text search raw SQL result
+/// <summary>
+/// DTO for full-text search raw SQL result.
+/// </summary>
 public class FullTextResult
 {
+    /// <summary>
+    /// Gets or sets the document ID.
+    /// </summary>
     public Guid Id { get; set; }
+
+    /// <summary>
+    /// Gets or sets the full-text search rank.
+    /// </summary>
     public int FtRank { get; set; }
 }

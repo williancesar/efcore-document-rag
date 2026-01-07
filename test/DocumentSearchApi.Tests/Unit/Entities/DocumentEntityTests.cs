@@ -16,7 +16,6 @@ public class DocumentEntityTests
         document.Title.Should().BeEmpty();
         document.Content.Should().BeEmpty();
         document.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
-        document.UpdatedAt.Should().BeNull();
     }
 
     [Fact]
@@ -43,20 +42,21 @@ public class DocumentEntityTests
     }
 
     [Fact]
-    public void Document_ShouldSetUpdatedAt()
+    public void Document_ShouldSetFileMetadata()
     {
-        // Arrange
+        // Arrange & Act
         var document = new Document
         {
             Title = "Test",
-            Content = "Content"
+            Content = "Content",
+            FileName = "test.pdf",
+            ContentType = "application/pdf",
+            FileSizeBytes = 1024
         };
 
-        // Act
-        document.UpdatedAt = DateTime.UtcNow;
-
         // Assert
-        document.UpdatedAt.Should().NotBeNull();
-        document.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(1));
+        document.FileName.Should().Be("test.pdf");
+        document.ContentType.Should().Be("application/pdf");
+        document.FileSizeBytes.Should().Be(1024);
     }
 }

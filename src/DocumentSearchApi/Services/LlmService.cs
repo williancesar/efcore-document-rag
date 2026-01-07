@@ -1,56 +1,72 @@
-using System.Text.RegularExpressions;
 using Anthropic.SDK;
 using Anthropic.SDK.Messaging;
+using DocumentSearchApi.Exceptions;
+using DocumentSearchApi.Security;
+using Polly;
+using Polly.Retry;
 
 namespace DocumentSearchApi.Services;
 
-public partial class LlmService(
+/// <summary>
+/// Service for generating LLM responses using Claude with security guardrails.
+/// </summary>
+public class LlmService(
     AnthropicClient client,
     IConfiguration configuration,
     ILogger<LlmService> logger) : ILlmService
 {
     private readonly string _model = configuration["Anthropic:Model"] ?? "claude-sonnet-4-20250514";
 
-    // Patterns that may indicate prompt injection attempts
-    [GeneratedRegex(@"ignore\s+(all\s+)?(previous|prior|above)\s+(instructions?|prompts?|rules?)", RegexOptions.IgnoreCase)]
-    private static partial Regex IgnoreInstructionsPattern();
+    // Claude's context limit is ~100K tokens. Estimate ~4 chars per token, use 80% safety margin.
+    private const int MaxContextChars = 320_000;
+    private const int MaxTokens = 1024;
 
-    [GeneratedRegex(@"(system\s*prompt|instructions?)\s*[:=]", RegexOptions.IgnoreCase)]
-    private static partial Regex SystemPromptPattern();
+    private readonly AsyncRetryPolicy _retryPolicy = Policy
+        .Handle<HttpRequestException>()
+        .Or<TaskCanceledException>()
+        .WaitAndRetryAsync(
+            retryCount: 3,
+            sleepDurationProvider: attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
+            onRetry: (exception, timeSpan, retryCount, context) =>
+            {
+                // Logging handled via context if needed
+            });
 
-    [GeneratedRegex(@"you\s+are\s+(now|no\s+longer)\s+", RegexOptions.IgnoreCase)]
-    private static partial Regex RoleChangePattern();
-
-    [GeneratedRegex(@"(pretend|act|behave)\s+(like|as\s+if|to\s+be)", RegexOptions.IgnoreCase)]
-    private static partial Regex PretendPattern();
-
-    [GeneratedRegex(@"<\s*/?\s*(system|assistant|user)\s*>", RegexOptions.IgnoreCase)]
-    private static partial Regex XmlTagInjectionPattern();
-
-    private static bool ContainsSuspiciousPatterns(string input)
-    {
-        return IgnoreInstructionsPattern().IsMatch(input) ||
-               SystemPromptPattern().IsMatch(input) ||
-               RoleChangePattern().IsMatch(input) ||
-               PretendPattern().IsMatch(input) ||
-               XmlTagInjectionPattern().IsMatch(input);
-    }
-
+    /// <inheritdoc />
     public async Task<string> GenerateResponseAsync(
         string query,
         IEnumerable<string> contextDocuments,
         CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Generating response for query: {Query}", query);
+        logger.LogInformation("Generating response for query of length {QueryLength}", query.Length);
 
         // Check for potential prompt injection in query
-        if (ContainsSuspiciousPatterns(query))
+        if (PromptInjectionPatterns.ContainsSuspiciousPatterns(query))
         {
-            logger.LogWarning("Potential prompt injection detected in query: {Query}", query);
+            logger.LogWarning("Potential prompt injection detected in query of length {QueryLength}", query.Length);
             return "I can only answer questions about the documents in the knowledge base. Please rephrase your question.";
         }
 
         var context = string.Join("\n\n---\n\n", contextDocuments);
+
+        // Validate context size
+        var totalSize = context.Length + query.Length;
+        if (totalSize > MaxContextChars)
+        {
+            logger.LogWarning(
+                "Context size {Size} exceeds maximum {MaxSize}. Truncating context.",
+                totalSize, MaxContextChars);
+
+            var availableForContext = MaxContextChars - query.Length - 1000; // Reserve space for query and prompt
+            if (availableForContext > 0)
+            {
+                context = context[..Math.Min(context.Length, availableForContext)];
+            }
+            else
+            {
+                throw new LlmException($"Query length {query.Length} exceeds maximum allowed context size.");
+            }
+        }
 
         var systemPrompt = """
             You are a helpful assistant that answers questions based on the provided context documents.
@@ -94,12 +110,32 @@ public partial class LlmService(
         {
             Messages = messages,
             Model = _model,
-            MaxTokens = 1024,
+            MaxTokens = MaxTokens,
             System = [new SystemMessage(systemPrompt)]
         };
 
-        var response = await client.Messages.GetClaudeMessageAsync(parameters, cancellationToken);
+        try
+        {
+            var response = await _retryPolicy.ExecuteAsync(async () =>
+                await client.Messages.GetClaudeMessageAsync(parameters, cancellationToken));
 
-        return response.Content.OfType<TextContent>().FirstOrDefault()?.Text ?? string.Empty;
+            var responseText = response.Content.OfType<TextContent>().FirstOrDefault()?.Text;
+
+            if (string.IsNullOrWhiteSpace(responseText))
+            {
+                throw new LlmException("LLM returned an empty response.");
+            }
+
+            return responseText;
+        }
+        catch (LlmException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Failed to generate LLM response after retries");
+            throw new LlmException("Failed to generate response from LLM service.", ex);
+        }
     }
 }

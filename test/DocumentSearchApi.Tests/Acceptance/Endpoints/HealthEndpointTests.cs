@@ -27,8 +27,8 @@ public class HealthEndpointTests
     [Fact]
     public async Task HealthCheck_ShouldReturnHealthyStatus()
     {
-        // Act
-        var response = await _client.GetAsync("/health");
+        // Act - Using /health/live for JSON response
+        var response = await _client.GetAsync("/health/live");
         var content = await response.Content.ReadFromJsonAsync<HealthResponse>();
 
         // Assert
@@ -39,12 +39,24 @@ public class HealthEndpointTests
     [Fact]
     public async Task HealthCheck_ShouldReturnTimestamp()
     {
-        // Act
-        var response = await _client.GetAsync("/health");
+        // Act - Using /health/live for JSON response
+        var response = await _client.GetAsync("/health/live");
         var content = await response.Content.ReadFromJsonAsync<HealthResponse>();
 
         // Assert
         content!.Timestamp.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task HealthCheck_DatabaseCheck_ShouldReturnOk()
+    {
+        // Act - The /health endpoint includes database connectivity check
+        var response = await _client.GetAsync("/health");
+        var content = await response.Content.ReadAsStringAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        content.Should().Contain("Healthy");
     }
 
     private record HealthResponse(string Status, DateTime Timestamp);

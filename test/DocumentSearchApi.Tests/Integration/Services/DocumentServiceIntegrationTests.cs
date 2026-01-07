@@ -2,11 +2,13 @@ using System.Text;
 using DocumentSearchApi.Data;
 using DocumentSearchApi.Entities;
 using DocumentSearchApi.Models.Requests;
+using DocumentSearchApi.Options;
 using DocumentSearchApi.Services;
 using DocumentSearchApi.Tests.Integration.Fixtures;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlTypes;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace DocumentSearchApi.Tests.Integration.Services;
 
@@ -25,6 +27,11 @@ public class DocumentServiceIntegrationTests
         var embedding = new float[1536];
         Array.Fill(embedding, 0.5f);
         return new SqlVector<float>(embedding);
+    }
+
+    private static IOptions<HybridSearchOptions> CreateDefaultSearchOptions()
+    {
+        return Microsoft.Extensions.Options.Options.Create(new HybridSearchOptions());
     }
 
     [Fact]
@@ -59,8 +66,9 @@ public class DocumentServiceIntegrationTests
         var mockTextExtractionService = Substitute.For<ITextExtractionService>();
         var mockLlmService = Substitute.For<ILlmService>();
         var mockLogger = Substitute.For<ILogger<DocumentService>>();
+        var searchOptions = CreateDefaultSearchOptions();
 
-        var service = new DocumentService(context, mockEmbeddingService, mockTextExtractionService, mockLlmService, mockLogger);
+        var service = new DocumentService(context, mockEmbeddingService, mockTextExtractionService, mockLlmService, searchOptions, mockLogger);
 
         // Act
         var results = await service.GetAllDocumentsAsync();
@@ -93,8 +101,9 @@ public class DocumentServiceIntegrationTests
 
         var mockLlmService = Substitute.For<ILlmService>();
         var mockLogger = Substitute.For<ILogger<DocumentService>>();
+        var searchOptions = CreateDefaultSearchOptions();
 
-        var service = new DocumentService(context, mockEmbeddingService, mockTextExtractionService, mockLlmService, mockLogger);
+        var service = new DocumentService(context, mockEmbeddingService, mockTextExtractionService, mockLlmService, searchOptions, mockLogger);
 
         // Create mock file
         var mockFile = CreateMockFile("test.txt", "Test Content for embedding");
