@@ -1,0 +1,52 @@
+@host = http://localhost:5007
+
+### Health Check
+GET {{host}}/health
+
+### Upload Document - Introduction to RAG
+POST {{host}}/documents/upload
+Content-Type: application/json
+
+{
+  "title": "Introduction to RAG",
+  "content": "Retrieval-Augmented Generation (RAG) is an AI framework that combines retrieval mechanisms with generative models. It retrieves relevant documents from a knowledge base and uses them as context for generating accurate responses. RAG helps reduce hallucinations in LLM outputs by grounding responses in actual data."
+}
+
+### Upload Document - Vector Databases
+POST {{host}}/documents/upload
+Content-Type: application/json
+
+{
+  "title": "Vector Databases",
+  "content": "Vector databases store and query high-dimensional vectors efficiently. They are essential for semantic search applications, enabling similarity comparisons using distance metrics like cosine similarity. Popular vector databases include Pinecone, Weaviate, and now SQL Server 2025 with native vector support."
+}
+
+### Upload Document - EF Core 10
+POST {{host}}/documents/upload
+Content-Type: application/json
+
+{
+  "title": "EF Core 10 Vector Support",
+  "content": "Entity Framework Core 10 introduces native support for vector operations with SQL Server 2025. The new SqlVector<float> type allows storing embeddings directly in database columns. EF.Functions.VectorDistance() enables efficient similarity searches using cosine, euclidean, or dot product distance metrics."
+}
+
+### List All Documents
+GET {{host}}/documents
+
+### Semantic Search
+POST {{host}}/search
+Content-Type: application/json
+
+{
+  "query": "What is RAG and how does it work?",
+  "topK": 3
+}
+
+### Semantic Search - Vector Databases
+POST {{host}}/search
+Content-Type: application/json
+
+{
+  "query": "How can I store embeddings in a database?",
+  "topK": 2
+}
