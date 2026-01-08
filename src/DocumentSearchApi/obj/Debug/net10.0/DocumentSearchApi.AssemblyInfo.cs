@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DocumentSearchApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b03c1aa07e0d241e84e99f505f269bdb8848f312")]
 [assembly: System.Reflection.AssemblyProductAttribute("DocumentSearchApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DocumentSearchApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

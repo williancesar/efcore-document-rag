@@ -225,3 +225,7 @@
 /home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/UglyToad.PdfPig.Tokens.dll
 /home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/UglyToad.PdfPig.dll
 /home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/System.IO.Packaging.dll
+/home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore.dll
+/home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/Microsoft.Extensions.Http.Polly.dll
+/home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/Polly.dll
+/home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/bin/Debug/net10.0/Polly.Extensions.Http.dll

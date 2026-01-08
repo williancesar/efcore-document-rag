@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "PsC1MUngTJE=",
+  "dgSpecHash": "NU91EYdMQr8=",
   "success": true,
   "projectFilePath": "/home/wcesar/Repos/efcore-document-rag/src/DocumentSearchApi/DocumentSearchApi.csproj",
   "expectedPackageFiles": [
@@ -33,6 +33,8 @@
     "/home/wcesar/.nuget/packages/microsoft.entityframeworkcore.sqlserver/10.0.0/microsoft.entityframeworkcore.sqlserver.10.0.0.nupkg.sha512",
     "/home/wcesar/.nuget/packages/microsoft.extensions.ai.abstractions/9.5.0/microsoft.extensions.ai.abstractions.9.5.0.nupkg.sha512",
     "/home/wcesar/.nuget/packages/microsoft.extensions.dependencymodel/10.0.0/microsoft.extensions.dependencymodel.10.0.0.nupkg.sha512",
+    "/home/wcesar/.nuget/packages/microsoft.extensions.diagnostics.healthchecks.entityframeworkcore/10.0.0/microsoft.extensions.diagnostics.healthchecks.entityframeworkcore.10.0.0.nupkg.sha512",
+    "/home/wcesar/.nuget/packages/microsoft.extensions.http.polly/10.0.0/microsoft.extensions.http.polly.10.0.0.nupkg.sha512",
     "/home/wcesar/.nuget/packages/microsoft.identity.client/4.73.1/microsoft.identity.client.4.73.1.nupkg.sha512",
     "/home/wcesar/.nuget/packages/microsoft.identity.client.extensions.msal/4.73.1/microsoft.identity.client.extensions.msal.4.73.1.nupkg.sha512",
     "/home/wcesar/.nuget/packages/microsoft.identitymodel.abstractions/7.7.1/microsoft.identitymodel.abstractions.7.7.1.nupkg.sha512",
@@ -48,6 +50,8 @@
     "/home/wcesar/.nuget/packages/newtonsoft.json/13.0.3/newtonsoft.json.13.0.3.nupkg.sha512",
     "/home/wcesar/.nuget/packages/openai/2.2.0/openai.2.2.0.nupkg.sha512",
     "/home/wcesar/.nuget/packages/pdfpig/0.1.13/pdfpig.0.1.13.nupkg.sha512",
+    "/home/wcesar/.nuget/packages/polly/7.2.4/polly.7.2.4.nupkg.sha512",
+    "/home/wcesar/.nuget/packages/polly.extensions.http/3.0.0/polly.extensions.http.3.0.0.nupkg.sha512",
     "/home/wcesar/.nuget/packages/scalar.aspnetcore/2.0.36/scalar.aspnetcore.2.0.36.nupkg.sha512",
     "/home/wcesar/.nuget/packages/system.clientmodel/1.5.1/system.clientmodel.1.5.1.nupkg.sha512",
     "/home/wcesar/.nuget/packages/system.codedom/9.0.0/system.codedom.9.0.0.nupkg.sha512",
